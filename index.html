@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Futures Position Size Calculator</title>
+
+<style>
+
+:root{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --border:#334155;
+    --text:#f8fafc;
+    --muted:#94a3b8;
+    --green:#22c55e;
+    --red:#ef4444;
+    --blue:#3b82f6;
+}
+
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter,Segoe UI,sans-serif;
+    padding:30px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+}
+
+.header{
+    text-align:center;
+    margin-bottom:30px;
+}
+
+.header h1{
+    font-size:32px;
+    margin-bottom:8px;
+}
+
+.header p{
+    color:var(--muted);
+}
+
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:25px;
+}
+
+.contract-buttons{
+    display:flex;
+    gap:12px;
+    margin-bottom:25px;
+}
+
+.contract-btn{
+    flex:1;
+    border:none;
+    padding:14px;
+    border-radius:10px;
+    background:#111827;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+    font-weight:600;
+    transition:.2s;
+}
+
+.contract-btn.active{
+    background:var(--blue);
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.field label{
+    display:block;
+    margin-bottom:8px;
+    color:var(--muted);
+    font-size:14px;
+}
+
+.field input{
+    width:100%;
+    padding:14px;
+    background:#111827;
+    border:1px solid var(--border);
+    color:white;
+    border-radius:10px;
+    font-size:18px;
+}
+
+.results{
+    margin-top:30px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:18px;
+}
+
+.result-card{
+    background:#111827;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+}
+
+.result-label{
+    color:var(--muted);
+    margin-bottom:8px;
+}
+
+.result-value{
+    font-size:30px;
+    font-weight:700;
+}
+
+.green{
+    color:var(--green);
+}
+
+.red{
+    color:var(--red);
+}
+
+.footer{
+    margin-top:25px;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Futures Position Size Calculator</h1>
+        <p>MES & ES Risk Management Tool</p>
+    </div>
+
+    <div class="card">
+
+        <div class="contract-buttons">
+
+            <button class="contract-btn active"
+                    id="mesBtn"
+                    onclick="setContract('MES')">
+                MES
+                <br>
+                $1.25/tick
+            </button>
+
+            <button class="contract-btn"
+                    id="esBtn"
+                    onclick="setContract('ES')">
+                ES
+                <br>
+                $12.50/tick
+            </button>
+
+        </div>
+
+        <div class="grid">
+
+            <div class="field">
+                <label>Risk Per Trade ($)</label>
+                <input type="number" id="risk" value="125">
+            </div>
+
+            <div class="field">
+                <label>Stop Loss (Ticks)</label>
+                <input type="number" id="ticks" value="35">
+            </div>
+
+            <div class="field">
+                <label>Tick Value</label>
+                <input type="text" id="tickValue" value="$1.25" readonly>
+            </div>
+
+        </div>
+
+        <div class="results">
+
+            <div class="result-card">
+                <div class="result-label">
+                    Exact Contracts
+                </div>
+                <div class="result-value" id="contracts">
+                    0
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">
+                    Recommended (Round Down)
+                </div>
+                <div class="result-value green"
+                     id="downContracts">
+                    0
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">
+                    Actual Risk
+                </div>
+                <div class="result-value green"
+                     id="downRisk">
+                    $0
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">
+                    Aggressive (Round Up)
+                </div>
+                <div class="result-value red"
+                     id="upContracts">
+                    0
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">
+                    Actual Risk
+                </div>
+                <div class="result-value red"
+                     id="upRisk">
+                    $0
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            Formula = Risk ÷ (Ticks × Tick Value)
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+let tickValue = 1.25;
+
+function setContract(type){
+
+    if(type === 'MES'){
+        tickValue = 1.25;
+
+        mesBtn.classList.add('active');
+        esBtn.classList.remove('active');
+
+        tickValueInput = '$1.25';
+    }
+    else{
+        tickValue = 12.50;
+
+        esBtn.classList.add('active');
+        mesBtn.classList.remove('active');
+
+        tickValueInput = '$12.50';
+    }
+
+    document.getElementById('tickValue').value =
+        tickValueInput;
+
+    calculate();
+}
+
+function calculate(){
+
+    const risk =
+        Number(document.getElementById('risk').value);
+
+    const ticks =
+        Number(document.getElementById('ticks').value);
+
+    if(!risk || !ticks) return;
+
+    const contracts =
+        risk / (ticks * tickValue);
+
+    const down =
+        Math.floor(contracts);
+
+    const up =
+        Math.ceil(contracts);
+
+    const riskDown =
+        down * ticks * tickValue;
+
+    const riskUp =
+        up * ticks * tickValue;
+
+    document.getElementById('contracts')
+        .textContent = contracts.toFixed(2);
+
+    document.getElementById('downContracts')
+        .textContent = down;
+
+    document.getElementById('upContracts')
+        .textContent = up;
+
+    document.getElementById('downRisk')
+        .textContent = '$' + riskDown.toFixed(2);
+
+    document.getElementById('upRisk')
+        .textContent = '$' + riskUp.toFixed(2);
+}
+
+document
+    .getElementById('risk')
+    .addEventListener('input',calculate);
+
+document
+    .getElementById('ticks')
+    .addEventListener('input',calculate);
+
+calculate();
+
+</script>
+
+</body>
+</html>
